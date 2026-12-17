@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: rag_portfolio_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-rag_portfolio}
+      POSTGRES_USER: ${POSTGRES_USER:-rag_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rag_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rag_user} -d ${POSTGRES_DB:-rag_portfolio}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rag_portfolio_api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      # Sobrescribir la conexión para apuntar al contenedor PostgreSQL local en Docker Compose
+      DATABASE_URL: ""
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_SSLMODE: disable
+      PORT: 8080
+      GOOGLE_APPLICATION_CREDENTIALS: /tmp/adc.json
+    ports:
+      - "8080:8080"
+    volumes:
+      - local_storage_data:/app/local_storage
+      - chroma_data:/tmp/chroma_db
+      - ~/.config/gcloud/application_default_credentials.json:/tmp/adc.json:ro
+
+volumes:
+  postgres_data:
+  local_storage_data:
+  chroma_data:

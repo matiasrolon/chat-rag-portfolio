@@ -1,0 +1,29 @@
+# Entorno y cachés de Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Variables de entorno y credenciales
+.env
+.env.local
+.env.*.local
+*.json
+!package.json
+service-account*.json
+
+# Datos locales y base vectorial Chroma
+chroma_db/
+local_storage/
+*.sqlite3
+*.db
+
+# Editor y sistema operativo
+.vscode/
+.idea/
+.DS_Store

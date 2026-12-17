@@ -1,0 +1,6 @@
+- Configurar un ping semanal con Cloud Scheduler gratuito llamando a GET /health cada 3–5 días.
+- instanciar la bd de supabase en us-east-1 y el cloud run en us-centrall
+
+LOGICA
+-  Solo mostrar datos de vectore_store_chukns, storage_backend y gemini_model si es admin.
+- para producción en Cloud Run conviene desactivar la telemetría de Chroma (así evitás ruido en los logs y llamadas salientes innecesarias). Agregar Settings(anonymized_telemetry=False) en chromadb.PersistentClient dentro de app/services/rag_service.py ahora mismo para que esos mensajes desaparezcan.
