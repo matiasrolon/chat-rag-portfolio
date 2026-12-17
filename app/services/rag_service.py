@@ -23,7 +23,12 @@ from langchain_google_genai import (
 from app.config import Settings
 from app.schemas import ChatMessage, ResourceType, SourceChunk, TokenUsage
 from app.services.document_loader import load_documents_from_file, split_documents
-from app.services.storage import StorageService
+from app.services.storage import (
+    StorageService,
+    sanitize_filename,
+    validate_filename_matches_type,
+    validate_resource_name,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +66,16 @@ class AddResourceResult:
     storage_uri: str
     updated_at: datetime | None
     chunks_added: int
+    synced_to_storage: bool
+
+
+@dataclass
+class DeleteResourceResult:
+    """Resumen de la eliminación de un recurso en storage y Chroma."""
+
+    filename: str
+    deleted_from_storage: bool
+    chunks_deleted: int
     synced_to_storage: bool
 
 
@@ -333,30 +348,53 @@ class RAGService:
         resource_type: ResourceType,
         description: str | None = None,
     ) -> AddResourceResult:
-        """Guarda el archivo original en storage, lo divide en chunks y lo indexa en Chroma."""
-        with self._lock:
-            stored = self.storage.upload_resource(
-                filename=filename,
-                content=content,
-                resource_type=resource_type,
-                description=description,
-            )
+        """
+        Valida y parsea el archivo antes de subirlo al storage para evitar dejar archivos
+        corruptos en el bucket; luego indexa sus chunks en Chroma y sincroniza el snapshot.
+        """
+        # 1. Validar que la extensión del archivo coincida con resource_type antes de procesar
+        validate_filename_matches_type(filename, resource_type)
+        safe_name = sanitize_filename(filename, resource_type)
+        clean_description = description.strip() if description and description.strip() else None
 
-            with tempfile.TemporaryDirectory() as tmp_dir:
-                local_file = Path(tmp_dir) / stored.name
-                local_file.write_bytes(content)
-                docs = load_documents_from_file(
-                    file_path=local_file,
-                    resource_type=resource_type,
-                    source_name=stored.name,
-                    storage_uri=stored.uri,
-                    description=stored.description,
-                )
+        with self._lock:
+            expected_uri = self.storage.get_resource_uri(safe_name)
+
+            # 2. Parsear y dividir en chunks ANTES de subir al bucket para no guardar archivos rotos
+            try:
+                with tempfile.TemporaryDirectory() as tmp_dir:
+                    local_file = Path(tmp_dir) / safe_name
+                    local_file.write_bytes(content)
+                    docs = load_documents_from_file(
+                        file_path=local_file,
+                        resource_type=resource_type,
+                        source_name=safe_name,
+                        storage_uri=expected_uri,
+                        description=clean_description,
+                    )
+            except ValueError:
+                raise
+            except Exception as exc:
+                raise ValueError(
+                    f"El archivo '{filename}' no pudo leerse como '{resource_type.value}': {exc}"
+                ) from exc
 
             chunks = split_documents(
                 docs,
                 chunk_size=self.settings.chunk_size,
                 chunk_overlap=self.settings.chunk_overlap,
+            )
+            if not chunks:
+                raise ValueError(
+                    f"No se pudo extraer contenido de texto válido del archivo '{filename}'."
+                )
+
+            # 3. Una vez validado, subir al bucket (GCS/local) e indexar en Chroma
+            stored = self.storage.upload_resource(
+                filename=safe_name,
+                content=content,
+                resource_type=resource_type,
+                description=clean_description,
             )
 
             store = self._ensure_store()
@@ -376,6 +414,37 @@ class RAGService:
                 storage_uri=stored.uri,
                 updated_at=stored.updated_at,
                 chunks_added=added_count,
+                synced_to_storage=synced,
+            )
+
+    def delete_resource(self, filename: str) -> DeleteResourceResult:
+        """Elimina un recurso del storage y borra sus chunks asociados de Chroma."""
+        safe_name = validate_resource_name(filename)
+
+        with self._lock:
+            deleted_from_storage = self.storage.delete_resource(safe_name)
+
+            store = self._ensure_store()
+            existing = store._collection.get(where={"source": safe_name}, include=[])
+            chunks_deleted = len(existing.get("ids") or [])
+            if chunks_deleted > 0:
+                store._collection.delete(where={"source": safe_name})
+
+            if not deleted_from_storage and chunks_deleted == 0:
+                raise FileNotFoundError(f"No se encontró el recurso '{safe_name}'.")
+
+            synced = self._sync_snapshot_to_storage()
+            logger.info(
+                "Recurso eliminado: %s | deleted_from_storage=%s | chunks_deleted=%d | synced=%s",
+                safe_name,
+                deleted_from_storage,
+                chunks_deleted,
+                synced,
+            )
+            return DeleteResourceResult(
+                filename=safe_name,
+                deleted_from_storage=deleted_from_storage,
+                chunks_deleted=chunks_deleted,
                 synced_to_storage=synced,
             )
 

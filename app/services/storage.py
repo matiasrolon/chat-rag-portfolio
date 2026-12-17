@@ -84,12 +84,43 @@ def sanitize_filename(filename: str, resource_type: ResourceType) -> str:
     return cleaned
 
 
+def validate_filename_matches_type(filename: str, resource_type: ResourceType) -> None:
+    """Valida que la extensión explícita del archivo coincida con el resource_type elegido."""
+    suffix = Path(filename or "").suffix.lower()
+    if not suffix:
+        return
+
+    expected_extensions = {
+        ResourceType.PDF: {".pdf"},
+        ResourceType.TXT: {".txt"},
+        ResourceType.CSV: {".csv"},
+        ResourceType.HTML: {".html", ".htm"},
+    }
+    if suffix not in expected_extensions[resource_type]:
+        allowed = ", ".join(sorted(expected_extensions[resource_type]))
+        raise ValueError(
+            f"La extensión del archivo '{suffix}' no coincide con resource_type='{resource_type.value}' "
+            f"(se esperaba: {allowed})."
+        )
+
+
+def validate_resource_name(filename: str) -> str:
+    """Valida el nombre de un recurso recibido por ruta para evitar path traversal."""
+    cleaned = filename.strip()
+    if not cleaned or "/" in cleaned or "\\" in cleaned or cleaned in {".", ".."}:
+        raise ValueError("Nombre de archivo inválido.")
+    return cleaned
+
+
 class StorageService(ABC):
     """Interfaz abstracta de almacenamiento para archivos fuente del RAG y snapshots de Chroma."""
 
     @property
     @abstractmethod
     def backend_name(self) -> str: ...
+
+    @abstractmethod
+    def get_resource_uri(self, filename: str) -> str: ...
 
     @abstractmethod
     def upload_resource(
@@ -99,6 +130,9 @@ class StorageService(ABC):
         resource_type: ResourceType,
         description: str | None = None,
     ) -> StoredResource: ...
+
+    @abstractmethod
+    def delete_resource(self, filename: str) -> bool: ...
 
     @abstractmethod
     def list_resources(self) -> list[StoredResource]: ...
@@ -145,6 +179,12 @@ class GCSStorageService(StorageService):
             return f"{self.resources_prefix}/{filename}"
         return filename
 
+    def get_resource_uri(self, filename: str) -> str:
+        """Devuelve la URI esperada en GCS para un nombre de archivo ya saneado."""
+        bucket_name = self.bucket.name
+        key = self._resource_key(filename)
+        return f"gs://{bucket_name}/{key}"
+
     def upload_resource(
         self,
         filename: str,
@@ -184,6 +224,20 @@ class GCSStorageService(StorageService):
             description=clean_description,
             updated_at=updated_at,
         )
+
+    def delete_resource(self, filename: str) -> bool:
+        """Elimina un archivo del bucket de GCS y devuelve True si existía."""
+        safe_name = validate_resource_name(filename)
+        key = self._resource_key(safe_name)
+        blob = self.bucket.blob(key)
+        try:
+            if not blob.exists():
+                return False
+            blob.delete()
+            logger.info("Recurso eliminado de GCS: gs://%s/%s", self.bucket_name, key)
+            return True
+        except NotFound:
+            return False
 
     def list_resources(self) -> list[StoredResource]:
         """Lista todos los archivos almacenados bajo el prefijo de recursos con sus metadatos y fecha."""
@@ -277,6 +331,10 @@ class LocalStorageService(StorageService):
     def backend_name(self) -> str:
         return "local"
 
+    def get_resource_uri(self, filename: str) -> str:
+        """Devuelve la URI local esperada para un nombre de archivo ya saneado."""
+        return (self.resources_dir / filename).as_uri()
+
     def _metadata_path(self, key: str) -> Path:
         safe_meta_key = key.replace("/", "__")
         return self.metadata_dir / f"{safe_meta_key}.json"
@@ -337,6 +395,22 @@ class LocalStorageService(StorageService):
             description=clean_description,
             updated_at=now,
         )
+
+    def delete_resource(self, filename: str) -> bool:
+        """Elimina un archivo del almacenamiento local junto con su archivo de metadatos."""
+        safe_name = validate_resource_name(filename)
+        target = (self.resources_dir / safe_name).resolve()
+        if not str(target).startswith(str(self.resources_dir)):
+            raise ValueError("Nombre de archivo inválido.")
+        if not target.exists() or not target.is_file():
+            return False
+
+        target.unlink()
+        meta_path = self._metadata_path(safe_name)
+        if meta_path.exists():
+            meta_path.unlink()
+        logger.info("Recurso eliminado del storage local: %s", target)
+        return True
 
     def list_resources(self) -> list[StoredResource]:
         """Lista todos los archivos presentes en la carpeta local junto con su última modificación."""

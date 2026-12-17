@@ -115,6 +115,16 @@ class ResourceListResponse(BaseModel):
     resources: list[ResourceItem]
 
 
+class DeleteResourceResponse(BaseModel):
+    """Respuesta del endpoint DELETE /resources/{filename}."""
+
+    status: str
+    filename: str
+    deleted_from_storage: bool
+    chunks_deleted: int
+    synced_to_storage: bool
+
+
 class HealthResponse(BaseModel):
     """Respuesta del endpoint de estado /health."""
 

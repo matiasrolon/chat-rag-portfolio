@@ -78,7 +78,7 @@ def create_app(
         CORSMiddleware,
         allow_origins=app_settings.cors_origins_list,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
     )
     # Registrar cada petición HTTP con su código de estado y tiempo de respuesta

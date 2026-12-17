@@ -11,6 +11,7 @@ from app.dependencies import (
 )
 from app.schemas import (
     AddResourceResponse,
+    DeleteResourceResponse,
     IndexResponse,
     ResourceItem,
     ResourceListResponse,
@@ -150,4 +151,42 @@ def list_resources(
             )
             for item in items
         ],
+    )
+
+
+@router.delete("/resources/{filename}", response_model=DeleteResourceResponse)
+def delete_resource(
+    filename: str,
+    rag_service: RAGService = Depends(get_rag_service),
+) -> DeleteResourceResponse:
+    """
+    Endpoint solo para administrador: elimina un archivo del bucket (GCS o local),
+    borra sus chunks asociados de Chroma y sincroniza el snapshot.
+    """
+    logger.info("Solicitud DELETE /resources/%s recibida.", filename)
+    try:
+        result = rag_service.delete_resource(filename)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    except Exception as exc:
+        logger.exception("Error al eliminar el recurso %s: %s", filename, exc)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error al eliminar el recurso: {exc}",
+        ) from exc
+
+    return DeleteResourceResponse(
+        status="deleted",
+        filename=result.filename,
+        deleted_from_storage=result.deleted_from_storage,
+        chunks_deleted=result.chunks_deleted,
+        synced_to_storage=result.synced_to_storage,
     )

@@ -42,7 +42,8 @@ Google Cloud Run (FastAPI + Uvicorn — us-central1)
 | `POST` | `/chat` | Público (con rate limit por IP) | Consulta al RAG sobre tu experiencia laboral, proyectos y skills. |
 | `POST` | `/add-resource` | Admin (`Bearer` token) | Sube un archivo (`pdf`, `txt`, `csv` o `html`) a GCS, lo chunka e indexa en Chroma. |
 | `POST` | `/index` | Admin (`Bearer` token) | Descarga todos los archivos de GCS y reindexa Chroma desde cero. |
-| `GET` | `/resources` | Admin (`Bearer` token) | Lista los recursos originales almacenados actualmente en GCS/storage local. |
+| `GET` | `/resources` | Admin (`Bearer` token) | Lista los recursos originales almacenados actualmente en GCS/storage local (con `updated_at` y `description`). |
+| `DELETE` | `/resources/{filename}` | Admin (`Bearer` token) | Elimina un archivo del bucket (GCS/local), borra sus chunks de Chroma y sincroniza el snapshot. |
 
 ---
 

@@ -304,3 +304,75 @@ def test_resources_return_updated_at_and_description_on_reupload(client: TestCli
     health_resp = client.get("/health")
     assert health_resp.status_code == 200
     assert health_resp.json()["vector_store_chunks"] == 2
+
+
+def test_invalid_or_mismatched_file_is_not_uploaded_to_storage(client: TestClient) -> None:
+    """Verifica que un archivo con extensión incorrecta o corrupto devuelva 400 sin subirse al bucket."""
+    # 1. Extensión .csv enviada con resource_type=pdf
+    mismatch_resp = client.post(
+        "/add-resource",
+        headers=ADMIN_HEADERS,
+        files={
+            "file": (
+                "Common_Interview_Questions.csv",
+                b"Keywords,Question,Answer\npython,Q,A\n",
+                "text/csv",
+            )
+        },
+        data={"resource_type": "pdf"},
+    )
+    assert mismatch_resp.status_code == 400
+    assert "no coincide" in mismatch_resp.json()["detail"]
+
+    # 2. Archivo con extensión .pdf pero contenido corrupto
+    corrupt_pdf_resp = client.post(
+        "/add-resource",
+        headers=ADMIN_HEADERS,
+        files={
+            "file": (
+                "broken.pdf",
+                b"esto no es un archivo pdf valido",
+                "application/pdf",
+            )
+        },
+        data={"resource_type": "pdf"},
+    )
+    assert corrupt_pdf_resp.status_code == 400
+    assert "no pudo leerse" in corrupt_pdf_resp.json()["detail"]
+
+    # Confirmar que ninguno de los dos archivos quedó guardado en el storage ni en Chroma
+    resources_resp = client.get("/resources", headers=ADMIN_HEADERS)
+    assert resources_resp.status_code == 200
+    assert resources_resp.json()["total"] == 0
+
+    health_resp = client.get("/health")
+    assert health_resp.status_code == 200
+    assert health_resp.json()["vector_store_chunks"] == 0
+
+
+def test_delete_resource_endpoint(client: TestClient) -> None:
+    """Verifica DELETE /resources/{filename}: auth, 404 y borrado en storage + Chroma."""
+    assert client.delete("/resources/missing.csv").status_code == 401
+    assert client.delete("/resources/missing.csv", headers=ADMIN_HEADERS).status_code == 404
+
+    upload_resp = client.post(
+        "/add-resource",
+        headers=ADMIN_HEADERS,
+        files={"file": ("to_delete.txt", b"Texto temporal para probar borrado.", "text/plain")},
+        data={"resource_type": "txt"},
+    )
+    assert upload_resp.status_code == 201
+    assert client.get("/health").json()["vector_store_chunks"] >= 1
+
+    delete_resp = client.delete("/resources/to_delete.txt", headers=ADMIN_HEADERS)
+    assert delete_resp.status_code == 200
+    body = delete_resp.json()
+    assert body["status"] == "deleted"
+    assert body["filename"] == "to_delete.txt"
+    assert body["deleted_from_storage"] is True
+    assert body["chunks_deleted"] >= 1
+    assert body["synced_to_storage"] is True
+
+    # Confirmar que ya no figura en /resources ni en Chroma
+    assert client.get("/resources", headers=ADMIN_HEADERS).json()["total"] == 0
+    assert client.get("/health").json()["vector_store_chunks"] == 0
