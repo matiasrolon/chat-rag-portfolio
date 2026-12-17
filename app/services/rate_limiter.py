@@ -106,7 +106,7 @@ class RateLimiterService:
             )
             db.rollback()
             raise RateLimitExceededError(
-                f"Límite de consultas excedido para esta IP ({self.max_requests} consultas cada {self.window_hours}h).",
+                f"Request limit exceeded for this IP ({self.max_requests} requests per {self.window_hours}h).",
                 status=status,
             )
 
@@ -122,7 +122,7 @@ class RateLimiterService:
             )
             db.rollback()
             raise RateLimitExceededError(
-                f"Límite de tokens excedido para esta IP ({self.max_tokens} tokens cada {self.window_hours}h).",
+                f"Token budget exceeded for this IP ({self.max_tokens} tokens per {self.window_hours}h).",
                 status=status,
             )
 

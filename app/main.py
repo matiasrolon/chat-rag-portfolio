@@ -60,8 +60,8 @@ def create_app(
     fastapi_app = FastAPI(
         title=app_settings.app_name,
         description=(
-            "API FastAPI con arquitectura RAG (LangChain + Chroma + Google Gemini Flash) "
-            "para responder consultas sobre experiencia laboral desde un portfolio en React."
+            "FastAPI RAG API (LangChain + Chroma + Google Gemini Flash) "
+            "powering a portfolio chatbot to answer questions about work experience and projects."
         ),
         version="1.0.0",
         lifespan=lifespan,

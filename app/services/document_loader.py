@@ -70,7 +70,7 @@ def load_documents_from_file(
         )
         docs = loader.load()
     else:
-        raise ValueError(f"Tipo de recurso no soportado: {resource_type}")
+        raise ValueError(f"Unsupported resource type: {resource_type}")
 
     clean_description = description.strip() if description and description.strip() else None
     cleaned_docs: list[Document] = []

@@ -7,6 +7,7 @@ from app.db.database import create_db_engine
 def test_supabase_session_pooler_url_normalization() -> None:
     """Verifica la normalización de una URL estándar de Supabase Session Pooler (puerto 5432)."""
     settings = Settings(
+        _env_file=None,
         database_url=(
             "postgresql://postgres.projref:secret@aws-0-us-east-1.pooler.supabase.com:5432/"
             "postgres?sslmode=require"
@@ -21,6 +22,7 @@ def test_supabase_session_pooler_url_normalization() -> None:
 def test_supabase_transaction_pooler_uses_null_pool() -> None:
     """Verifica que el puerto 6543 de Supabase active NullPool y desactive prepared statements."""
     settings = Settings(
+        _env_file=None,
         database_url=(
             "postgres://postgres.projref:secret@aws-0-us-east-1.pooler.supabase.com:6543/"
             "postgres?sslmode=require"
@@ -40,6 +42,7 @@ def test_supabase_transaction_pooler_uses_null_pool() -> None:
 def test_postgres_individual_parameters_build_url() -> None:
     """Verifica la construcción de la URL desde variables POSTGRES_* cuando DATABASE_URL está vacía."""
     settings = Settings(
+        _env_file=None,
         database_url="",
         postgres_host="localhost",
         postgres_port=5432,

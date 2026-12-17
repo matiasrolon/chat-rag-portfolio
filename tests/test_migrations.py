@@ -10,7 +10,7 @@ from app.db.migrations import build_alembic_config, run_migrations_to_head
 
 def test_alembic_upgrade_downgrade_and_check_drift(tmp_path: Path) -> None:
     """Verifica upgrade head, detección de drift con modelos y downgrade base en Alembic."""
-    settings = Settings(database_url=f"sqlite:///{tmp_path / 'migrations.db'}")
+    settings = Settings(_env_file=None, database_url=f"sqlite:///{tmp_path / 'migrations.db'}")
     engine = create_db_engine(settings)
 
     try:

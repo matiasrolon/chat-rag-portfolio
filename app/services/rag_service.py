@@ -134,7 +134,7 @@ def _safe_extract_tar(tar_path: Path, destination_dir: Path) -> None:
         for member in tar.getmembers():
             member_path = (destination_dir / member.name).resolve()
             if not str(member_path).startswith(str(dest_resolved)):
-                raise ValueError(f"Entrada insegura detectada en el archivo tar: {member.name}")
+                raise ValueError(f"Unsafe tar archive entry detected: {member.name}")
         tar.extractall(path=destination_dir)
 
 
@@ -164,7 +164,7 @@ class RAGService:
         """Inicializa de forma perezosa el cliente de embeddings de Google Gemini."""
         if self._embeddings is None:
             if not self.settings.google_api_key.strip():
-                raise RuntimeError("GOOGLE_API_KEY no está configurada.")
+                raise RuntimeError("GOOGLE_API_KEY is not configured.")
             self._embeddings = GoogleGenerativeAIEmbeddings(
                 model=self.settings.gemini_embedding_model,
                 google_api_key=self.settings.google_api_key,
@@ -176,7 +176,7 @@ class RAGService:
         """Inicializa de forma perezosa el modelo de chat Gemini Flash."""
         if self._llm is None:
             if not self.settings.google_api_key.strip():
-                raise RuntimeError("GOOGLE_API_KEY no está configurada.")
+                raise RuntimeError("GOOGLE_API_KEY is not configured.")
             self._llm = ChatGoogleGenerativeAI(
                 model=self.settings.gemini_model,
                 google_api_key=self.settings.google_api_key,
@@ -376,7 +376,7 @@ class RAGService:
                 raise
             except Exception as exc:
                 raise ValueError(
-                    f"El archivo '{filename}' no pudo leerse como '{resource_type.value}': {exc}"
+                    f"File '{filename}' could not be parsed as '{resource_type.value}': {exc}"
                 ) from exc
 
             chunks = split_documents(
@@ -386,7 +386,7 @@ class RAGService:
             )
             if not chunks:
                 raise ValueError(
-                    f"No se pudo extraer contenido de texto válido del archivo '{filename}'."
+                    f"No valid text content could be extracted from file '{filename}'."
                 )
 
             # 3. Una vez validado, subir al bucket (GCS/local) e indexar en Chroma
@@ -431,7 +431,7 @@ class RAGService:
                 store._collection.delete(where={"source": safe_name})
 
             if not deleted_from_storage and chunks_deleted == 0:
-                raise FileNotFoundError(f"No se encontró el recurso '{safe_name}'.")
+                raise FileNotFoundError(f"Resource '{safe_name}' not found.")
 
             synced = self._sync_snapshot_to_storage()
             logger.info(
@@ -481,8 +481,8 @@ class RAGService:
             if chunk_count == 0:
                 return RAGChatResult(
                     answer=(
-                        "Todavía no hay información indexada en el asistente del portfolio. "
-                        "Por favor, vuelve a intentarlo más tarde."
+                        "The portfolio assistant does not have any indexed information yet. "
+                        "Please try again later."
                     ),
                     sources=[],
                     token_usage=TokenUsage(
@@ -498,7 +498,7 @@ class RAGService:
         context_blocks: list[str] = []
         sources: list[SourceChunk] = []
         for index, doc in enumerate(retrieved_docs, start=1):
-            source_name = str(doc.metadata.get("source", "documento"))
+            source_name = str(doc.metadata.get("source", "document"))
             resource_type = str(doc.metadata.get("resource_type", "unknown"))
             context_blocks.append(f"[{index}] ({source_name})\n{doc.page_content}")
             snippet = doc.page_content[:240].strip()

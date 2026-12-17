@@ -74,7 +74,7 @@ class Settings(BaseSettings):
     def validate_overlap(cls, value: int, info) -> int:
         chunk_size = info.data.get("chunk_size", 1000)
         if value >= chunk_size:
-            raise ValueError("CHUNK_OVERLAP debe ser estrictamente menor que CHUNK_SIZE")
+            raise ValueError("CHUNK_OVERLAP must be strictly smaller than CHUNK_SIZE")
         return value
 
     @property

@@ -33,14 +33,14 @@ def chat_with_portfolio(
     if not question:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="La pregunta no puede estar vacía.",
+            detail="Question cannot be empty.",
         )
     if len(question) > settings.max_question_chars:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=(
-                f"La pregunta excede el máximo permitido de "
-                f"{settings.max_question_chars} caracteres."
+                f"Question exceeds the maximum allowed length of "
+                f"{settings.max_question_chars} characters."
             ),
         )
 
@@ -49,8 +49,8 @@ def chat_with_portfolio(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=(
-                f"El historial excede el máximo permitido de "
-                f"{max_history_messages} mensajes ({settings.max_history_turns} turnos)."
+                f"Chat history exceeds the maximum allowed limit of "
+                f"{max_history_messages} messages ({settings.max_history_turns} turns)."
             ),
         )
 
@@ -92,7 +92,7 @@ def chat_with_portfolio(
         logger.exception("Error al generar respuesta RAG para la IP %s: %s", client_ip, exc)
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Error al generar la respuesta con el modelo de IA. Intenta nuevamente.",
+            detail="Failed to generate a response from the AI model. Please try again.",
         ) from exc
 
     # Registrar el consumo real de tokens en PostgreSQL para la IP actual

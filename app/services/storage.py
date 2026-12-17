@@ -99,8 +99,8 @@ def validate_filename_matches_type(filename: str, resource_type: ResourceType) -
     if suffix not in expected_extensions[resource_type]:
         allowed = ", ".join(sorted(expected_extensions[resource_type]))
         raise ValueError(
-            f"La extensión del archivo '{suffix}' no coincide con resource_type='{resource_type.value}' "
-            f"(se esperaba: {allowed})."
+            f"File extension '{suffix}' does not match resource_type='{resource_type.value}' "
+            f"(expected: {allowed})."
         )
 
 
@@ -108,7 +108,7 @@ def validate_resource_name(filename: str) -> str:
     """Valida el nombre de un recurso recibido por ruta para evitar path traversal."""
     cleaned = filename.strip()
     if not cleaned or "/" in cleaned or "\\" in cleaned or cleaned in {".", ".."}:
-        raise ValueError("Nombre de archivo inválido.")
+        raise ValueError("Invalid filename.")
     return cleaned
 
 
@@ -170,7 +170,7 @@ class GCSStorageService(StorageService):
     def bucket(self) -> storage.Bucket:
         if not self.bucket_name:
             raise ValueError(
-                "GCS_BUCKET_NAME debe estar configurado cuando STORAGE_BACKEND=gcs."
+                "GCS_BUCKET_NAME must be configured when STORAGE_BACKEND=gcs."
             )
         return self.client.bucket(self.bucket_name)
 
@@ -401,7 +401,7 @@ class LocalStorageService(StorageService):
         safe_name = validate_resource_name(filename)
         target = (self.resources_dir / safe_name).resolve()
         if not str(target).startswith(str(self.resources_dir)):
-            raise ValueError("Nombre de archivo inválido.")
+            raise ValueError("Invalid filename.")
         if not target.exists() or not target.is_file():
             return False
 
@@ -462,7 +462,7 @@ class LocalStorageService(StorageService):
         """Copia un recurso local validando que no salga del directorio permitido."""
         source = (self.resources_dir / key).resolve()
         if not str(source).startswith(str(self.resources_dir)):
-            raise ValueError("Clave de recurso inválida.")
+            raise ValueError("Invalid resource key.")
         destination_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, destination_path)
         return destination_path

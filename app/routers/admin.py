@@ -40,7 +40,7 @@ def reindex_knowledge_base(
         logger.exception("Error al ejecutar la reindexación completa: %s", exc)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error al reindexar los documentos: {exc}",
+            detail=f"Failed to re-index documents: {exc}",
         ) from exc
 
     return IndexResponse(
@@ -59,15 +59,15 @@ def reindex_knowledge_base(
     status_code=status.HTTP_201_CREATED,
 )
 async def add_resource(
-    file: UploadFile = File(..., description="Archivo fuente a subir e indexar."),
+    file: UploadFile = File(..., description="Source file to upload and index."),
     resource_type: ResourceType = Form(
         ...,
-        description="Tipo de recurso: pdf, txt, csv o html.",
+        description="Resource type: pdf, txt, csv, or html.",
     ),
     description: str | None = Form(
         default=None,
         max_length=300,
-        description="Descripción contextual opcional del recurso (se añade a la cabecera de cada chunk).",
+        description="Optional contextual description added to each chunk header.",
     ),
     settings: Settings = Depends(get_app_settings),
     rag_service: RAGService = Depends(get_rag_service),
@@ -80,14 +80,14 @@ async def add_resource(
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="El archivo subido está vacío.",
+            detail="Uploaded file is empty.",
         )
 
     if len(content) > settings.max_upload_bytes:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
             detail=(
-                f"El archivo supera el tamaño máximo permitido de "
+                f"File exceeds the maximum allowed size of "
                 f"{settings.max_upload_size_mb} MB."
             ),
         )
@@ -116,7 +116,7 @@ async def add_resource(
         logger.exception("Error al agregar el recurso %s: %s", filename, exc)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error al procesar e indexar el recurso: {exc}",
+            detail=f"Failed to process and index resource: {exc}",
         ) from exc
 
     return AddResourceResponse(
@@ -180,7 +180,7 @@ def delete_resource(
         logger.exception("Error al eliminar el recurso %s: %s", filename, exc)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error al eliminar el recurso: {exc}",
+            detail=f"Failed to delete resource: {exc}",
         ) from exc
 
     return DeleteResourceResponse(

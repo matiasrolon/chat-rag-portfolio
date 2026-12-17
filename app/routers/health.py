@@ -29,7 +29,7 @@ def health_check(
     if not db_ok:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="La base de datos PostgreSQL no está disponible.",
+            detail="PostgreSQL database is unavailable.",
         )
 
     return HealthResponse(

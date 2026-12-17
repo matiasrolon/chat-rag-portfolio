@@ -73,11 +73,13 @@ class FakePortfolioChatModel(SimpleChatModel):
 def test_settings(tmp_path: Path) -> Settings:
     """Genera una configuración aislada con SQLite temporal y almacenamiento local."""
     return Settings(
+        _env_file=None,
         portfolio_owner_name="Matías Test",
         admin_api_token="super-secret-admin-token",
         google_api_key="fake-key",
         gemini_model="gemini-2.5-flash-lite",
         database_url=f"sqlite:///{tmp_path / 'test.db'}",
+        run_migrations_on_startup=True,
         storage_backend="local",
         local_storage_dir=str(tmp_path / "local_storage"),
         chroma_persist_dir=str(tmp_path / "chroma_db"),

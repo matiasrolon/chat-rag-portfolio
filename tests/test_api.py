@@ -157,9 +157,11 @@ def test_ip_rate_limit_by_requests_and_tokens(client: TestClient) -> None:
 def test_token_budget_rate_limit(tmp_path: Path) -> None:
     """Comprueba que se bloquee una IP al agotar su presupuesto de tokens aunque queden requests."""
     settings = Settings(
+        _env_file=None,
         admin_api_token="tok",
         google_api_key="fake",
         database_url=f"sqlite:///{tmp_path / 'tokens.db'}",
+        run_migrations_on_startup=True,
         storage_backend="local",
         local_storage_dir=str(tmp_path / "storage"),
         chroma_persist_dir=str(tmp_path / "chroma"),
@@ -201,6 +203,7 @@ def test_cloud_run_cold_start_restores_chroma_snapshot(tmp_path: Path) -> None:
     second_chroma_dir = tmp_path / "instance_2_chroma"
 
     first_settings = Settings(
+        _env_file=None,
         storage_backend="local",
         local_storage_dir=str(storage_dir),
         chroma_persist_dir=str(first_chroma_dir),
@@ -222,6 +225,7 @@ def test_cloud_run_cold_start_restores_chroma_snapshot(tmp_path: Path) -> None:
 
     # Simular un nuevo contenedor de Cloud Run con /tmp/chroma_db completamente vacío
     second_settings = Settings(
+        _env_file=None,
         storage_backend="local",
         local_storage_dir=str(storage_dir),
         chroma_persist_dir=str(second_chroma_dir),
@@ -250,7 +254,7 @@ def test_chat_rejects_oversized_history(client: TestClient) -> None:
         json={"question": "Pregunta con historial demasiado largo", "history": oversized_history},
     )
     assert response.status_code == 422
-    assert "máximo permitido" in response.json()["detail"]
+    assert "maximum allowed limit" in response.json()["detail"]
 
 
 def test_resources_return_updated_at_and_description_on_reupload(client: TestClient) -> None:
@@ -322,7 +326,7 @@ def test_invalid_or_mismatched_file_is_not_uploaded_to_storage(client: TestClien
         data={"resource_type": "pdf"},
     )
     assert mismatch_resp.status_code == 400
-    assert "no coincide" in mismatch_resp.json()["detail"]
+    assert "does not match" in mismatch_resp.json()["detail"]
 
     # 2. Archivo con extensión .pdf pero contenido corrupto
     corrupt_pdf_resp = client.post(
@@ -338,7 +342,7 @@ def test_invalid_or_mismatched_file_is_not_uploaded_to_storage(client: TestClien
         data={"resource_type": "pdf"},
     )
     assert corrupt_pdf_resp.status_code == 400
-    assert "no pudo leerse" in corrupt_pdf_resp.json()["detail"]
+    assert "could not be parsed" in corrupt_pdf_resp.json()["detail"]
 
     # Confirmar que ninguno de los dos archivos quedó guardado en el storage ni en Chroma
     resources_resp = client.get("/resources", headers=ADMIN_HEADERS)

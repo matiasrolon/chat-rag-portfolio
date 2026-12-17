@@ -28,12 +28,12 @@ class ChatRequest(BaseModel):
         ...,
         min_length=1,
         max_length=2000,
-        description="Pregunta sobre la experiencia laboral, proyectos o perfil profesional.",
+        description="Question about work experience, projects, or professional background.",
     )
     history: list[ChatMessage] = Field(
         default_factory=list,
         max_length=40,
-        description="Historial breve opcional de mensajes previos de la conversación.",
+        description="Optional short conversation history for context.",
     )
 
 

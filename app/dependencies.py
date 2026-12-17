@@ -87,7 +87,7 @@ def verify_admin_token(
         )
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="ADMIN_API_TOKEN no está configurado en el servidor.",
+            detail="ADMIN_API_TOKEN is not configured on the server.",
         )
 
     if credentials is None or credentials.scheme.lower() != "bearer":
@@ -98,7 +98,7 @@ def verify_admin_token(
         )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Se requiere autenticación de administrador (Authorization: Bearer <token>).",
+            detail="Admin authentication required (Authorization: Bearer <token>).",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -115,7 +115,7 @@ def verify_admin_token(
         )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token de administrador inválido.",
+            detail="Invalid admin token.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 

@@ -38,8 +38,6 @@ Esta guía resume todo lo que necesitás configurar del lado de **Google Cloud**
 
 ## 2. Habilitar las APIs necesarias en GCP
 
-*(Ya no necesitás habilitar Cloud SQL Admin porque la base corre gratis en Supabase).*
-
 - [ ] Ejecutar en terminal:
   ```bash
   gcloud services enable \
