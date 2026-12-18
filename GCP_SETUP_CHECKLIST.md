@@ -160,9 +160,11 @@ Esta guía resume todo lo que necesitás configurar del lado de **Google Cloud**
     ```bash
     gcloud scheduler jobs create http keep-supabase-awake \
       --location=us-central1 \
-      --schedule="0 12 */3 * *" \
+      --schedule="0 12 * * 1,4" \
       --uri="https://TU_URL_CLOUD_RUN/health" \
-      --http-method=GET
+      --http-method=GET \
+      --headers="Authorization=Bearer TU_ADMIN_API_TOKEN" \
+      --attempt-deadline=60s
     ```
 - [ ] **Limpiar imágenes viejas en Artifact Registry (para no pasar el límite gratis de 500 MB)**:
   - Cada vez que hacés `--source .`, Cloud Build sube una imagen al repositorio `cloud-run-source-deploy` en Artifact Registry.
@@ -174,7 +176,8 @@ Esta guía resume todo lo que necesitás configurar del lado de **Google Cloud**
 
 - [ ] Verificar `/health` (debe responder `"status": "ok"` y `"database": "connected"`):
   ```bash
-  curl https://TU_URL_CLOUD_RUN/health
+  curl https://TU_URL_CLOUD_RUN/health \
+    -H "Authorization: Bearer TU_ADMIN_API_TOKEN"
   ```
 - [ ] Subir tus documentos (CV en PDF, proyectos en CSV/TXT/HTML) con `/add-resource`:
   ```bash

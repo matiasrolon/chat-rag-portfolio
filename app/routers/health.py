@@ -7,12 +7,13 @@ from app.dependencies import (
     get_db_manager,
     get_rag_service,
     get_storage_service,
+    verify_admin_token,
 )
 from app.schemas import HealthResponse
 from app.services.rag_service import RAGService
 from app.services.storage import StorageService
 
-router = APIRouter(tags=["Health"])
+router = APIRouter(tags=["Health"], dependencies=[Depends(verify_admin_token)])
 
 
 @router.get("/health", response_model=HealthResponse)

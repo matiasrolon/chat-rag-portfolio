@@ -38,7 +38,7 @@ Google Cloud Run (FastAPI + Uvicorn — us-central1)
 
 | Método | Ruta | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/health` | Público | Verifica estado de la API, conexión a PostgreSQL y cantidad de chunks indexados. |
+| `GET` | `/health` | Admin (`Bearer` token) | Verifica estado de la API, conexión a PostgreSQL y cantidad de chunks indexados. |
 | `POST` | `/chat` | Público (con rate limit por IP) | Consulta al RAG sobre tu experiencia laboral, proyectos y skills. |
 | `POST` | `/add-resource` | Admin (`Bearer` token) | Sube un archivo (`pdf`, `txt`, `csv` o `html`) a GCS, lo chunka e indexa en Chroma. |
 | `POST` | `/index` | Admin (`Bearer` token) | Descarga todos los archivos de GCS y reindexa Chroma desde cero. |
@@ -165,10 +165,11 @@ uvicorn app.main:app --reload --port 8080
 
 ## Ejemplos de Uso
 
-### 1. Verificar salud del servicio
+### 1. Verificar salud del servicio (Admin)
 
 ```bash
-curl http://localhost:8080/health
+curl http://localhost:8080/health \
+  -H "Authorization: Bearer TU_ADMIN_API_TOKEN"
 ```
 
 ### 2. Agregar un recurso (Admin)

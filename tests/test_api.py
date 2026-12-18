@@ -13,8 +13,14 @@ ADMIN_HEADERS = {"Authorization": "Bearer super-secret-admin-token"}
 
 
 def test_health_endpoint(client: TestClient) -> None:
-    """Verifica que /health responda correctamente con el estado de la DB y el modelo."""
-    response = client.get("/health")
+    """Verifica que /health requiera token admin y responda con el estado de la DB y el modelo."""
+    assert client.get("/health").status_code == 401
+    assert (
+        client.get("/health", headers={"Authorization": "Bearer wrong-token"}).status_code
+        == 401
+    )
+
+    response = client.get("/health", headers=ADMIN_HEADERS)
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
@@ -305,7 +311,7 @@ def test_resources_return_updated_at_and_description_on_reupload(client: TestCli
     assert second_upload.json()["updated_at"] >= first_body["updated_at"]
 
     # El conteo total en /health debe ser 2 (los 2 nuevos, reemplazando el viejo)
-    health_resp = client.get("/health")
+    health_resp = client.get("/health", headers=ADMIN_HEADERS)
     assert health_resp.status_code == 200
     assert health_resp.json()["vector_store_chunks"] == 2
 
@@ -349,7 +355,7 @@ def test_invalid_or_mismatched_file_is_not_uploaded_to_storage(client: TestClien
     assert resources_resp.status_code == 200
     assert resources_resp.json()["total"] == 0
 
-    health_resp = client.get("/health")
+    health_resp = client.get("/health", headers=ADMIN_HEADERS)
     assert health_resp.status_code == 200
     assert health_resp.json()["vector_store_chunks"] == 0
 
@@ -366,7 +372,7 @@ def test_delete_resource_endpoint(client: TestClient) -> None:
         data={"resource_type": "txt"},
     )
     assert upload_resp.status_code == 201
-    assert client.get("/health").json()["vector_store_chunks"] >= 1
+    assert client.get("/health", headers=ADMIN_HEADERS).json()["vector_store_chunks"] >= 1
 
     delete_resp = client.delete("/resources/to_delete.txt", headers=ADMIN_HEADERS)
     assert delete_resp.status_code == 200
@@ -379,4 +385,4 @@ def test_delete_resource_endpoint(client: TestClient) -> None:
 
     # Confirmar que ya no figura en /resources ni en Chroma
     assert client.get("/resources", headers=ADMIN_HEADERS).json()["total"] == 0
-    assert client.get("/health").json()["vector_store_chunks"] == 0
+    assert client.get("/health", headers=ADMIN_HEADERS).json()["vector_store_chunks"] == 0
